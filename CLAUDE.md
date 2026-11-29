@@ -47,7 +47,7 @@ simple English. Do the work end to end and report plainly what changed.
   rupload → poll → publish; checks `PUBLISHED` before publishing again), `tokens.mts` (OAuth + refresh per page),
   `stats.mts`, `auth.mts` (bcrypt + HMAC cookie, origin check), `store.mts` (Netlify Blobs, ETag-safe `update()`),
   `time.mts` (slots in the user's timezone), `types.mts` (data model + limits).
-- Story/video maker: `public/stories.html` (finder bookmarklet + board), `public/maker.html`, `public/js/storylib.js`
+- Story/video maker: `public/stories.html` (finder bookmarklet + board; unsaved found stories kept in localStorage `shq-found` for 3 days), `public/maker.html` (finished videos kept in IndexedDB via `js/madelib.js` until added to the queue), `public/js/storylib.js`
   (rating, text cleanup, parts, caption timing, clip choice — unit tested), `tts.js`, `render.js`, `bglib.js`;
   server side `netlify/lib/stories.mts`.
 - `public/dreamcore.html`: bulk upload for the owner's own finished videos (many files at once, title from the

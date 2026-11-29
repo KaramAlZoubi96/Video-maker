@@ -82,6 +82,7 @@ import { cleanStoryText, splitIntoParts, wordCount, estimateSeconds, formatDurat
 import { VOICES, narrate, loadVoice } from "/js/tts.js";
 import { checkSupport, loadBackground, renderVideo, drawCard, W, H } from "/js/render.js";
 import { listBackgrounds, addBackground, openBackground, removeBackground, canRemember } from "/js/bglib.js";
+import { keepVideo, keptVideos, forgetVideo } from "/js/madelib.js";
 
 const $ = (id) => document.getElementById(id);
 const params = new URLSearchParams(location.search);
@@ -234,7 +235,7 @@ async function make() {
   abort = new AbortController();
   try {
     const bgInfo = await prepare();
-    const total = await produce(STORY, title, text, bgInfo, bgInfo.used, $("voice").value, Number($("speed").value), progress, async (res) => addResult(res));
+    const total = await produce(STORY, title, text, bgInfo, bgInfo.used, $("voice").value, Number($("speed").value), progress, async (res) => addResult({ ...res, key: await keepVideo(STORY.id, res) }));
     progress(100, total > 1 ? `Done! ${total} parts are ready below.` : "Done! Your video is ready below.");
     if (STORY.status !== "queued") await api(`/api/stories/${STORY.id}`, { json: { status: "made" } });
     renderBgList();
@@ -314,6 +315,7 @@ $("stop").addEventListener("click", () => abort?.abort());
 
 const RESULTS = [];
 function addResult(r) {
+  r.queued = false;
   RESULTS.push(r);
   const i = RESULTS.length - 1;
   const url = URL.createObjectURL(r.blob);
@@ -345,13 +347,18 @@ async function addToQueue(i, btn) {
       width: W, height: H, duration: r.duration, thumbnail: r.thumbnail, fileName: "story.mp4",
     }, (p) => (status.textContent = `Uploading… ${p}%`));
     status.innerHTML = `Added to the queue. <a href="/">See the queue</a>`;
-    btn.textContent = "✓ In the queue";
+    btn.textContent = "In the queue ✓";
+    r.queued = true;
+    forgetVideo(r.key);
   } catch (e) {
     status.textContent = "";
     flash(e.message, true);
     btn.disabled = false;
   }
 }
+
+// Don't lose a finished video by closing or refreshing the tab.
+window.addEventListener("beforeunload", (e) => { if (RESULTS.some((r) => !r.queued)) e.preventDefault(); });
 
 // ---------- start ----------
 (async () => {
@@ -390,6 +397,12 @@ async function addToQueue(i, btn) {
   $("title").value = STORY.title;
   $("storyMeta").textContent = `· r/${STORY.subreddit} · u/${STORY.author}`;
   refreshText();
+  // Videos made earlier for this story that never went into the queue (e.g. the page was refreshed).
+  const kept = await keptVideos(STORY.id);
+  if (kept.length) {
+    kept.forEach((v) => addResult(v));
+    flash(`${kept.length === 1 ? "Your video from before is" : `Your ${kept.length} videos from before are`} still here (bottom of the page). Press “Add to queue” to keep ${kept.length === 1 ? "it" : "them"}.`, false);
+  }
   await renderBgList();
   // live preview of the Reddit card
   const pc = $("preview").getContext("2d");

@@ -92,7 +92,9 @@ import { STORY_SUBREDDITS, isUsablePost, rateStory, stars, formatCount, formatDu
 
 const $ = (id) => document.getElementById(id);
 const STATUS = { new: "New", asked: "Asked author", allowed: "Allowed", made: "Made", queued: "In queue", skipped: "Skipped" };
-let BOARD = [], FOUND = [], tab = "open";
+let BOARD = [], FOUND = [], FOUND_AT = 0, tab = "open";
+// Found stories are kept on this computer for 3 days, so a refresh doesn't lose them.
+const keepFound = () => { try { if (FOUND.length) localStorage.setItem("shq-found", JSON.stringify({ at: FOUND_AT || Date.now(), list: FOUND })); else localStorage.removeItem("shq-found"); } catch (_) {} };
 const SELECTED = new Set();
 const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
 const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
@@ -134,6 +136,7 @@ function receive(posts, errors, source = "bookmark") {
       : `<div class="err">Reddit didn't return anything. Make sure you're logged in on reddit.com, or open a single story and click the bookmark there.</div>`) : ""));
   // tick the best ones that fit one video and aren't saved yet
   FOUND.forEach((f, i) => (f.tick = !f.saved && i < 10 && f.estSeconds <= 170));
+  FOUND_AT = Date.now();
   renderFound();
   $("importBox").scrollIntoView({ behavior: "smooth" });
 }
@@ -159,7 +162,7 @@ function renderFound() {
   }));
   updateSaveBtn();
 }
-const updateSaveBtn = () => { $("saveTicked").textContent = `Save ticked stories (${FOUND.filter((f) => f.tick).length})`; };
+const updateSaveBtn = () => { $("saveTicked").textContent = `Save ticked stories (${FOUND.filter((f) => f.tick).length})`; keepFound(); };
 $("lenFilter").addEventListener("change", renderFound);
 $("tickTop").addEventListener("click", () => { let n = 0; FOUND.forEach((f) => (f.tick = !f.saved && n < 10 && ++n > 0)); renderFound(); });
 $("tickNone").addEventListener("click", () => { FOUND.forEach((f) => (f.tick = false)); renderFound(); });
@@ -308,6 +311,20 @@ const importMode = new URLSearchParams(location.search).has("import");
   renderSubs();
   $("bookmarklet").href = bookmarkletCode(location.origin);
   await loadBoard();
+  if (!importMode) {
+    try {
+      const old = JSON.parse(localStorage.getItem("shq-found") || "null");
+      if (old?.list?.length && Date.now() - old.at < 3 * 864e5) {
+        const saved = new Set(BOARD.map((x) => x.id));
+        FOUND = old.list.map((f) => (saved.has(String(f.id).toLowerCase()) ? { ...f, saved: true, tick: false } : f));
+        FOUND_AT = old.at;
+        const left = FOUND.filter((f) => !f.saved).length;
+        setStatus(`Stories found ${fmtDate(new Date(old.at).toISOString())}: <b>${left}</b> not saved yet. Tick the ones you want and press “Save ticked stories”. <a href="#" id="clearFound">Clear this list</a>`);
+        renderFound();
+        $("clearFound").addEventListener("click", (e) => { e.preventDefault(); FOUND = []; keepFound(); $("importBox").classList.add("hidden"); });
+      }
+    } catch (_) {}
+  }
   if (importMode) {
     setStatus("Waiting for Reddit…");
     if (window.opener) window.opener.postMessage({ type: "shq-ready", subs: chosenSubs.length ? chosenSubs : STORY_SUBREDDITS.slice(0, 6), t: rangeWord() }, "*");
