@@ -95,4 +95,4 @@ createServer(async (req, res) => {
   }
 }).listen(PORT, () => console.log(`Local test server: http://localhost:${PORT}`));
 
-setInterval(() => runScheduler(15000).then((s) => s && console.log(`scheduler: ${s} steps`)).catch(console.error), 20000);
+setInterval(() => runScheduler(22000).then((s) => s && console.log(`scheduler: ${s} steps`)).catch(console.error), 20000);

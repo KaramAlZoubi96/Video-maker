@@ -24,7 +24,7 @@
 </main>
 <script>
 let CAL = null;
-let view = new URLSearchParams(location.search).get("page") || (() => { try { return localStorage.getItem("calpage") || "all"; } catch (_) { return "all"; } })();
+let view = new URLSearchParams(location.search).get("page") || (() => { try { return localStorage.getItem("calpage") || "p1"; } catch (_) { return "p1"; } })();
 const allItems = () => CAL.pages.flatMap((p) => [...p.items, ...p.unplaced]);
 function pickView(id) { view = id; try { localStorage.setItem("calpage", id); } catch (_) {} render(); }
 const $ = (id) => document.getElementById(id);
@@ -43,7 +43,7 @@ function render() {
     return `<div class="calhead ${d === today ? "today" : ""}">${dt.toLocaleDateString(undefined, { weekday: "short" })}<br>${dt.toLocaleDateString(undefined, { day: "numeric", month: "short" })}</div>`;
   }).join("");
   const summary = [], tray = [];
-  if (view !== "all" && !CAL.pages.find((p) => p.id === view)) view = "all";
+  if (view !== "all" && !CAL.pages.find((p) => p.id === view)) view = CAL.pages[0].id;
   $("tabs").innerHTML = CAL.pages.map((p) => `<button class="${p.id === view ? "on" : ""}" onclick="pickView('${p.id}')">${esc(p.name)} <span class="count">${p.items.filter((i) => i.kind !== "posted").length + p.unplaced.length}</span></button>`).join("")
     + `<button class="${view === "all" ? "on" : ""}" onclick="pickView('all')">All pages</button>`;
   for (const p of CAL.pages.filter((x) => view === "all" || x.id === view)) {
@@ -70,6 +70,7 @@ function render() {
     if (!p.hasTimes && !p.unplaced.length && !p.items.some((i) => i.kind === "fixed") && view === p.id) summary.push(`<div class="banner">Nothing is planned for ${esc(p.name)}. <a href="/upload.html?page=${p.id}">Upload a video</a>, then pick its date here.</div>`);
   }
   g.innerHTML = html;
+  $("tabs").querySelector(".on")?.scrollIntoView({ block: "nearest", inline: "nearest" });
   $("summary").innerHTML = summary.join("");
   $("tray").innerHTML = tray.join("");
   wire();

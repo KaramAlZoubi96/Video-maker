@@ -126,9 +126,9 @@ details summary { cursor: pointer; }
 .badge { font-size: 12px; font-weight: 600; padding: 2px 10px; border-radius: 99px; background: var(--card-2); color: var(--text); }
 
 /* ---- segmented page switch ------------------------------------------- */
-.ptabs { display: inline-flex; gap: 2px; margin: 0 0 16px; flex-wrap: wrap; background: var(--card); border: 1px solid var(--line); border-radius: 99px; padding: 3px; }
+.ptabs { display: inline-flex; gap: 2px; margin: 0 0 16px; flex-wrap: nowrap; max-width: 100%; overflow-x: auto; scrollbar-width: none; background: var(--card); border: 1px solid var(--line); border-radius: 99px; padding: 3px; }
 .ptabs:empty { display: none; }
-.ptabs button { background: transparent; color: var(--muted); font-weight: 600; padding: 7px 16px; }
+.ptabs button { background: transparent; color: var(--muted); font-weight: 600; padding: 7px 16px; white-space: nowrap; flex: none; }
 .ptabs button.on { background: var(--card-2); color: var(--text); }
 .ptabs .count { font-size: 13px; color: var(--muted); font-weight: 600; }
 .ptabs .count::before { content: "· "; }
@@ -256,3 +256,4 @@ a.d:hover { text-decoration: none; filter: brightness(1.15); }
 .dropzone b { display: block; color: var(--text); font-size: 16px; margin-bottom: 4px; word-break: break-all; }
 .dropzone:hover, .dropzone:focus-visible, .dropzone.over { border-color: var(--accent); background: rgba(41,151,255,.08); outline: none; }
 .dropzone.has { border-style: solid; }
+@media (max-width: 760px) { .ptabs button { padding: 7px 11px; font-size: 14px; } }

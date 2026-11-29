@@ -93,6 +93,7 @@ const zone = $("drop");
 zone.addEventListener("click", () => $("file").click());
 zone.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); $("file").click(); } });
 let dragDepth = 0;
+let autoTitle = "";
 document.addEventListener("dragenter", (e) => { e.preventDefault(); dragDepth++; zone.classList.add("over"); });
 document.addEventListener("dragleave", () => { if (--dragDepth <= 0) { dragDepth = 0; zone.classList.remove("over"); } });
 document.addEventListener("dragover", (e) => e.preventDefault());
@@ -112,9 +113,10 @@ $("file").addEventListener("change", async () => {
   $("dropName").textContent = file ? file.name : "Drag your video here";
   zone.classList.toggle("has", !!file);
   if (!file) return;
-  if (!$("title").value.trim()) { // title from the file name: "gold_breakout-01.mp4" -> "Gold breakout 01"
+  // Title from the file name ("gold_breakout-01.mp4" -> "Gold breakout 01"), unless you typed your own.
+  if (!$("title").value.trim() || $("title").value === autoTitle) {
     const t = file.name.replace(/\.[^.]+$/, "").replace(/[_\-]+/g, " ").replace(/\s+/g, " ").trim().slice(0, 100);
-    if (t) { $("title").value = t[0].toUpperCase() + t.slice(1); $("title").dispatchEvent(new Event("input")); }
+    if (t) { autoTitle = t[0].toUpperCase() + t.slice(1); $("title").value = autoTitle; $("title").dispatchEvent(new Event("input")); }
   }
   $("info").textContent = "Checking video…";
   try {
