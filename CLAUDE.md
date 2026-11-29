@@ -50,6 +50,7 @@ simple English. Do the work end to end and report plainly what changed.
 - Story/video maker: `public/stories.html` (finder bookmarklet + board; unsaved found stories kept in localStorage `shq-found` for 3 days), `public/maker.html` (finished videos kept in IndexedDB via `js/madelib.js` until added to the queue), `public/js/storylib.js`
   (rating, text cleanup, parts, caption timing, clip choice — unit tested), `tts.js`, `render.js`, `bglib.js`;
   server side `netlify/lib/stories.mts`.
+- `public/backgrounds.html`: list of background videos on this computer (add/drag, length, minutes used, start over, remove); menu item "Backgrounds".
 - `public/dreamcore.html`: bulk upload for the owner's own finished videos (many files at once, title from the
   file name, one shared caption) into the page named like "dream…" (else the page without story credit).
 - Frontend: plain HTML/JS in `public/`; shared helpers + sidebar in `public/app.js`. The video pages

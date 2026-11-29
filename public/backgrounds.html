@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Backgrounds · Shorts HQ</title>
+<link rel="stylesheet" href="/style.css">
+<script src="/app.js"></script>
+</head>
+<body class="hidden">
+<main>
+  <div class="head">
+    <div><h1>Backgrounds</h1><p class="sub">Long videos the Video Maker cuts clips from, like gameplay. Every story gets a new piece.</p></div>
+    <button id="add">Add background video</button>
+  </div>
+  <div id="flash" class="flash hidden"></div>
+  <div class="next"><b>These stay on this computer.</b> <small>The files are too big to send to the website, so each of you adds your own here. Long videos (1–2 hours) work best. Only use videos you made or that are free to use.</small></div>
+  <div class="empty bgdrop" id="drop"><b>Drag a video here</b>or press “Add background video”. MP4, MOV or WebM. Sideways is fine.</div>
+  <div id="list"></div>
+</main>
+<script type="module">
+import { listBackgrounds, addBackground, addDroppedBackground, openBackground, removeBackground, updateBackground, canRemember } from "/js/bglib.js";
+const $ = (id) => document.getElementById(id);
+const pref = (k, d) => { try { return localStorage.getItem("shq-" + k) ?? d; } catch { return d; } };
+const setPref = (k, v) => { try { localStorage.setItem("shq-" + k, v); } catch {} };
+let SESSION = []; // chosen this time only (browsers that can't remember files)
+
+const mins = (s) => s >= 3600 ? `${Math.floor(s / 3600)} h ${Math.round((s % 3600) / 60)} min` : `${Math.round(s / 60)} min`;
+const size = (b) => b >= 1e9 ? (b / 1e9).toFixed(1) + " GB" : Math.round(b / 1e6) + " MB";
+
+// Read the length and grab a picture from the middle of the video.
+function look(file) {
+  return new Promise((resolve) => {
+    const v = document.createElement("video");
+    v.preload = "metadata"; v.muted = true; v.playsInline = true;
+    const url = URL.createObjectURL(file);
+    const done = (r) => { clearTimeout(t); URL.revokeObjectURL(url); resolve(r); };
+    const t = setTimeout(() => done(null), 15000);
+    v.onerror = () => done(null);
+    v.onloadedmetadata = () => { v.currentTime = Math.min(60, (v.duration || 2) / 2); };
+    v.onseeked = () => {
+      let thumb = null;
+      try {
+        const c = document.createElement("canvas"); c.width = 320; c.height = Math.round(320 * v.videoHeight / v.videoWidth) || 180;
+        c.getContext("2d").drawImage(v, 0, 0, c.width, c.height); thumb = c.toDataURL("image/jpeg", 0.7);
+      } catch (_) {}
+      done({ duration: v.duration, thumb });
+    };
+    v.src = url;
+  });
+}
+
+async function remember(item) {
+  if (!item.file) return item;
+  const info = await look(item.file);
+  if (!info) throw new Error(`The browser can't play “${item.name}”. Export it as MP4 (H.264).`);
+  if (info.duration < 120) flash(`“${item.name}” is only ${Math.round(info.duration)} seconds. Longer videos give more different clips.`, true);
+  item.duration = info.duration; item.thumb = info.thumb;
+  await updateBackground(item);
+  if (!item.handle) SESSION = [item, ...SESSION.filter((x) => x.key !== item.key)];
+  if (!pref("bg", "")) setPref("bg", item.key);
+  return item;
+}
+
+async function render() {
+  const items = [...SESSION.filter((s) => !s.handle), ...await listBackgrounds()];
+  const chosen = pref("bg", items[0]?.key || "");
+  $("drop").classList.toggle("small", items.length > 0);
+  const rows = await Promise.all(items.map(async (it) => {
+    const r = await api("/api/backgrounds/used?key=" + encodeURIComponent(it.key));
+    const used = (r.ok ? r.data.ranges : []).reduce((n, [a, b]) => n + (b - a), 0);
+    const pct = it.duration ? Math.min(100, Math.round((used / it.duration) * 100)) : 0;
+    return `<div class="row">
+      ${it.thumb ? `<img class="thumb wide" src="${it.thumb}" alt="">` : `<div class="thumb wide"></div>`}
+      <div class="x">
+        <b>${esc(it.name)}</b> ${it.key === chosen ? '<span class="badge">In use</span>' : ""}
+        <div class="m">${size(it.size)}${it.duration ? " · " + mins(it.duration) : ""} · ${mins(used)} used${it.duration ? ` (${pct}%)` : ""}${it.handle ? "" : " · choose it again next time"}</div>
+        ${it.duration ? `<div class="progress" style="display:block;margin-top:8px"><div style="width:${pct}%"></div></div>` : ""}
+        ${pct >= 90 ? `<div class="err small" style="margin-top:6px">Almost all of it is used. Add a new video, or press “Start over” to reuse it.</div>` : ""}
+      </div>
+      <div class="ra">
+        ${it.key === chosen ? "" : `<button class="ghost" data-use="${esc(it.key)}">Use this one</button>`}
+        <button class="ghost" data-reset="${esc(it.key)}">Start over</button>
+        <button class="danger" data-remove="${esc(it.key)}">Remove</button>
+      </div>
+    </div>`;
+  }));
+  $("list").innerHTML = rows.length ? `<div class="list"><div class="lh">Your backgrounds<span>${rows.length}</span></div>${rows.join("")}</div>` : "";
+  $("list").querySelectorAll("[data-use]").forEach((b) => b.addEventListener("click", () => { setPref("bg", b.dataset.use); flash("The Video Maker will use this background.", false); render(); }));
+  $("list").querySelectorAll("[data-reset]").forEach((b) => b.addEventListener("click", async () => {
+    if (!confirm("Forget which minutes were used, so the whole video can be used again?")) return;
+    await api("/api/backgrounds/used", { json: { key: b.dataset.reset, clear: true } }); render();
+  }));
+  $("list").querySelectorAll("[data-remove]").forEach((b) => b.addEventListener("click", async () => {
+    if (!confirm("Remove this background from the list? (The file stays on your computer.)")) return;
+    await removeBackground(b.dataset.remove); SESSION = SESSION.filter((x) => x.key !== b.dataset.remove);
+    if (pref("bg", "") === b.dataset.remove) setPref("bg", "");
+    render();
+  }));
+  // Fill in length + picture for saved ones that don't have it yet (no permission prompt).
+  for (const it of items) if (!it.duration && it.handle && (await it.handle.queryPermission({ mode: "read" })) === "granted") {
+    try { await remember({ ...it, file: await openBackground(it) }); return render(); } catch (_) {}
+  }
+}
+
+async function addAll(work) {
+  try {
+    const added = [];
+    for (const get of work) added.push(await remember(await get()));
+    if (added.length) {
+      flash(`Added ${added.map((a) => `“${a.name}”`).join(", ")}.` + (canRemember() ? "" : " This browser can't remember files, so you'll choose it again next time. Chrome or Edge remember it."), false);
+      if (added.length === 1) setPref("bg", added[0].key);
+    }
+  } catch (e) { if (e.name !== "AbortError") flash(e.message, true); }
+  render();
+}
+
+$("add").addEventListener("click", () => addAll([addBackground]));
+$("drop").addEventListener("click", () => addAll([addBackground]));
+document.addEventListener("dragover", (e) => { e.preventDefault(); $("drop").classList.add("over"); });
+document.addEventListener("dragleave", (e) => { if (!e.relatedTarget) $("drop").classList.remove("over"); });
+document.addEventListener("drop", (e) => {
+  e.preventDefault(); $("drop").classList.remove("over");
+  const items = [...(e.dataTransfer?.items || [])].filter((i) => i.kind === "file");
+  addAll(items.map((i) => { const p = addDroppedBackground(i); return () => p; })); // ask for handles right away (only allowed during the drop)
+});
+
+(async () => { if (await requireUser()) { showUrlMessages(); await render(); } })();
+</script>
+</body>
+</html>

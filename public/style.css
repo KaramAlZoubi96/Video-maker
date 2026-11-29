@@ -257,3 +257,8 @@ a.d:hover { text-decoration: none; filter: brightness(1.15); }
 .dropzone:hover, .dropzone:focus-visible, .dropzone.over { border-color: var(--accent); background: rgba(41,151,255,.08); outline: none; }
 .dropzone.has { border-style: solid; }
 @media (max-width: 760px) { .ptabs button { padding: 7px 11px; font-size: 14px; } }
+/* Backgrounds page */
+.bgdrop { cursor: pointer; border-style: dashed; transition: border-color .15s, background .15s; }
+.bgdrop.over, .bgdrop:hover { border-color: var(--accent); background: rgba(41,151,255,.08); }
+.thumb.wide { width: 128px; height: 72px; object-fit: cover; }
+@media (max-width: 760px) { .thumb.wide { width: 96px; height: 54px; } }

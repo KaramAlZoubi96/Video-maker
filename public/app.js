@@ -41,6 +41,7 @@ const ICONS = {
   insights: '<path d="M5 20V10M12 20V4M19 20v-7"/>',
   stories: '<path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5A2.5 2.5 0 0 0 6.5 21H20v-3"/>',
   upload: '<path d="M12 16V4M7 9l5-5 5 5M4 20h16"/>',
+  backgrounds: '<rect x="3" y="5" width="18" height="14" rx="3"/><path d="M3 15l5-4 4 3 3-2 6 4"/><circle cx="15.5" cy="9.5" r="1.5"/>',
   dreamcore: '<path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/><path d="M16 3v4M14 5h4"/>',
   settings: '<path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/>',
 };
@@ -54,6 +55,7 @@ const NAV = [
   ["Videos", "/history.html", "history", "History"],
   ["Videos", "/insights.html", "insights", "Insights"],
   ["Create", "/stories.html", "stories", "Stories"],
+  ["Create", "/backgrounds.html", "backgrounds", "Backgrounds"],
   ["Create", "/dreamcore.html", "dreamcore", "Dreamcore"],
   ["Create", "/upload.html", "upload", "Upload"],
   ["Manage", "/settings.html", "settings", "Settings"],

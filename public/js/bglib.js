@@ -55,6 +55,24 @@ export async function openBackground(item) {
   return item.handle.getFile();
 }
 
+/** Save extra details (like the length) for a background already in the list. */
+export async function updateBackground(item) {
+  if (!item.handle) return;
+  const { file, ...keep } = item;
+  await tx("readwrite", (s) => s.put(keep));
+}
+
+/** Add a file that was dragged onto the page. Chrome/Edge give a handle so it's remembered. */
+export async function addDroppedBackground(dtItem) {
+  let handle = null;
+  try { handle = dtItem.getAsFileSystemHandle ? await dtItem.getAsFileSystemHandle() : null; } catch (_) { handle = null; }
+  const file = handle && handle.kind === "file" ? await handle.getFile() : dtItem.getAsFile();
+  if (!file) throw new Error("That isn't a file.");
+  const item = { key: bgKeyFor(file), name: file.name, size: file.size, added: Date.now() };
+  if (handle && handle.kind === "file") { await tx("readwrite", (s) => s.put({ ...item, handle })); return { ...item, handle, file }; }
+  return { ...item, file };
+}
+
 export async function removeBackground(key) {
   await tx("readwrite", (s) => s.delete(key));
 }
